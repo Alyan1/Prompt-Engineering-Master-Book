@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0e0e14;
+  --sidebar-bg: #0a0a10;
+  --surface: #16161f;
+  --surface-hover: #1c1c28;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.14);
+  --text: #e8e6f0;
+  --text-muted: #6b6880;
+  --text-dim: #9996aa;
+  --accent-purple: #7c6af7;
+  --accent-purple-bg: rgba(124,106,247,0.15);
+  --accent-green: #4ade80;
+  --accent-orange: #fb923c;
+  --accent-yellow: #fbbf24;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Outfit', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  display: flex;
+  min-height: 100vh;
+  font-size: 15px;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 36px 0 24px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  padding: 0 24px 32px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.sidebar-brand-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.sidebar-brand-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 6px;
+  line-height: 1.3;
+}
+
+.sidebar-section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 0 24px 10px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  color: var(--text-dim);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+
+.nav-item:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.nav-item.active {
+  color: var(--text);
+  background: var(--accent-purple-bg);
+  border-left-color: var(--accent-purple);
+  font-weight: 600;
+}
+
+.nav-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 20px 24px 0;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-footer-text {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ── Main content ── */
+.main {
+  flex: 1;
+  padding: 48px 56px;
+  max-width: 960px;
+  overflow-y: auto;
+}
+
+.category { display: none; }
+.category.active {
+  display: block;
+  animation: fadeUp 0.2s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Category header */
+.cat-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+
+.cat-icon-box {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.cat-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.cat-subtitle {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
+.cat-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 28px 0 32px;
+}
+
+/* Prompt cards */
+.prompt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.prompt-card:hover {
+  border-color: var(--border-hover);
+  background: var(--surface-hover);
+}
+
+.prompt-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.prompt-header-left { flex: 1; }
+
+.prompt-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.prompt-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  padding: 3px 9px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+
+.tag-yellow  { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+.tag-purple  { background: rgba(124,106,247,0.15); color: #a99af5; }
+.tag-green   { background: rgba(74,222,128,0.12);  color: #4ade80; }
+.tag-orange  { background: rgba(251,146,60,0.15);  color: #fb923c; }
+.tag-blue    { background: rgba(96,165,250,0.12);  color: #60a5fa; }
+.tag-pink    { background: rgba(244,114,182,0.12); color: #f472b6; }
+
+.expand-btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 5px 13px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  letter-spacing: 0.04em;
+}
+
+.expand-btn:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+  background: rgba(255,255,255,0.08);
+}
+
+/* Card body */
+.prompt-body {
+  display: none;
+  border-top: 1px solid var(--border);
+  padding: 22px;
+}
+
+.prompt-body.open { display: block; animation: fadeUp 0.15s ease; }
+
+.prompt-desc {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+
+.code-wrap {
+  position: relative;
+}
+
+.code-block {
+  background: #09090f;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px;
+  padding: 20px 20px 20px 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.85;
+  color: #ccc9e8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 10px; right: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  background: #16161f;
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text-muted);
+  padding: 4px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: all 0.15s;
+}
+.copy-btn:hover { color: var(--text); background: #1e1e2e; }
+.copy-btn.ok { color: var(--accent-green); border-color: rgba(74,222,128,0.3); }
+
+/* Syntax highlight spans */
+.c-role   { color: #fb923c; font-weight: 700; }
+.c-goal   { color: #fbbf24; font-weight: 700; }
+.c-req    { color: #a99af5; font-weight: 700; }
+.c-con    { color: #4ade80; font-weight: 700; }
+.c-out    { color: #60a5fa; font-weight: 700; }
+.c-good   { color: #4ade80; }
+.c-bad    { color: #f87171; }
+.c-dim    { color: #555268; }
+
+/* Tips grid */
+.tips-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.tip-box {
+  background: #09090f;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.tip-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.tip-value {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Works with bar */
+.works-with {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: rgba(124,106,247,0.06);
+  border: 1px solid rgba(124,106,247,0.15);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.works-with-label {
+  color: #a99af5;
+  margin-right: 4px;
+}
+
+.ai-chip {
+  background: rgba(124,106,247,0.12);
+  color: #c4bef8;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+@media (max-width: 768px) {
+  body { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; position: relative; padding: 20px 0; }
+  .main { padding: 28px 20px; }
+  .tips-grid { grid-template-columns: 1fr; }
+  .cat-title { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="sidebar-brand-title">// library</div>
+    <div class="sidebar-brand-name">Prompt Engineering<br>Reference</div>
+  </div>
+
+  <div class="sidebar-section-label">Categories</div>
+
+  <button class="nav-item active" onclick="show('prompting', this)">
+    <span class="nav-dot" style="background:#7c6af7"></span>
+    Prompting tips
+  </button>
+  <button class="nav-item" onclick="show('coding', this)">
+    <span class="nav-dot" style="background:#4ade80"></span>
+    Coding tasks
+  </button>
+  <button class="nav-item" onclick="show('food', this)">
+    <span class="nav-dot" style="background:#fb923c"></span>
+    Food chatbots
+  </button>
+  <button class="nav-item" onclick="show('template', this)">
+    <span class="nav-dot" style="background:#fbbf24"></span>
+    Reusable template
+  </button>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-text">Works with any AI —<br>Claude · ChatGPT · Gemini<br>Grok · Kimi · Copilot</div>
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<main class="main">
+
+  <!-- ─── PROMPTING TIPS ─── -->
+  <div class="category active" id="cat-prompting">
+    <div class="cat-header">
+      <div class="cat-icon-box" style="background:rgba(124,106,247,0.15);">💡</div>
+      <div>
+        <div class="cat-title">Prompting tips</div>
+        <div class="cat-subtitle">Strategies from this chat for writing better prompts</div>
+      </div>
+    </div>
+    <div class="cat-divider"></div>
+
+    <!-- Card 1 -->
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">The five-layer prompt structure</div>
+          <div class="prompt-tags">
+            <span class="tag tag-yellow">strategy</span>
+            <span class="tag tag-yellow">must-read</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Every high-quality single-shot prompt has five layers. Missing any one forces the AI to guess — and guessing means follow-up messages and wasted limit.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">Role:</span>       You are a [seniority + domain expert]
+
+<span class="c-goal">Goal:</span>       One sentence — what should this produce?
+
+<span class="c-req">Requirements:</span>
+  - Input / output shapes
+  - Validation rules
+  - Business logic — the actual behaviour
+  - Error cases to handle
+
+<span class="c-con">Constraints:</span>
+  - Language / framework / library versions
+  - What NOT to include (no auth / no DB / etc.)
+  - File structure or length limits
+
+<span class="c-out">Output format:</span>
+  1. Primary deliverable (code / doc / plan)
+  2. Supporting files (config / deps / examples)
+  3. Usage example or verification step
+
+Review for bugs and edge cases before finalizing.</div>
+        </div>
+        <div class="works-with">
+          <span class="works-with-label">Works with:</span>
+          <span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span>
+          <span class="ai-chip">Gemini</span><span class="ai-chip">Grok</span>
+          <span class="ai-chip">Copilot</span><span class="ai-chip">Any LLM</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Pack context — don't drip-feed</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">strategy</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Instead of 5 back-and-forth messages to clarify, put everything upfront. One well-structured message beats five short ones. Save your daily message limit for real iteration, not clarification rounds.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-bad">BAD  (5 messages wasted on clarification):</span>
+"Write me a login endpoint"
+  → AI asks: what framework?
+  → "FastAPI"
+  → AI asks: JWT or sessions?
+  → "JWT"
+  → AI asks: which database? ...
+
+<span class="c-good">GOOD (everything in one shot):</span>
+"FastAPI login endpoint.
+ JWT tokens, bcrypt password hashing,
+ SQLAlchemy + PostgreSQL.
+ Return: { access_token, token_type, expires_in }.
+ Python 3.11, pydantic v2, single file.
+ No refresh tokens needed."</div>
+        </div>
+        <div class="tips-grid">
+          <div class="tip-box">
+            <div class="tip-label">Why it works</div>
+            <div class="tip-value">AI has all context at generation time — no backtracking or assumption-filling</div>
+          </div>
+          <div class="tip-box">
+            <div class="tip-label">Free plan bonus</div>
+            <div class="tip-value">1 packed message = 1 message used. 5 vague messages = 5 used for same result</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Self-review trick — one shot, better output</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">trick</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">End every coding or writing prompt with one of these lines. It instructs the AI to critique and fix its own output before presenting it — you get a reviewed result in one message instead of two.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-dim">— For code —</span>
+Review the code for bugs, edge cases, and
+security issues before finalizing.
+
+<span class="c-dim">— For architecture —</span>
+Identify any trade-offs or weak points in
+this design before presenting it.
+
+<span class="c-dim">— For writing —</span>
+Check for clarity, logical gaps, and tone
+inconsistencies before finalizing.
+
+<span class="c-dim">— For system prompts —</span>
+Red-team this prompt: how could a user
+break or bypass it? Fix those gaps.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Constraints are as valuable as requirements</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">mindset</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Every constraint you add is a decision the AI doesn't have to guess at. "No auth, stateless, single file" eliminates entire branches of possibility and keeps output exactly scoped to what you need.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-dim">Constraints that eliminate the most guesswork:</span>
+
+<span class="c-con">"No auth needed"</span>          → skips entire auth layer
+<span class="c-con">"Single file (main.py)"</span>    → no project scaffold
+<span class="c-con">"No database — stateless"</span>  → no ORM / migrations
+<span class="c-con">"No tests"</span>                 → skips test file generation
+<span class="c-con">"No Docker"</span>                → skips containerization
+<span class="c-con">"Pydantic v2 only"</span>         → avoids v1/v2 conflicts
+<span class="c-con">"Under 100 lines"</span>          → forces concise solution
+<span class="c-con">"No external libraries"</span>    → vanilla / stdlib only</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5 -->
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Role assignment — unlocks expert-level answers</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">strategy</span><span class="tag tag-purple">advanced</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Starting your prompt with a specific role dramatically changes the depth and style of the response. The more precise the role, the more targeted the output.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-bad">Weak role:</span>
+"You are a developer."
+
+<span class="c-good">Strong roles:</span>
+"You are a senior Python backend engineer
+ with 10 years of FastAPI experience."
+
+"You are a security-focused code reviewer
+ who specializes in API vulnerabilities."
+
+"You are a product manager at a SaaS startup
+ writing a PRD for an engineering team."
+
+"You are a prompt engineer who writes
+ production system prompts for LLM apps."
+
+"You are a database architect specializing
+ in PostgreSQL performance optimization."</div>
+        </div>
+        <div class="works-with">
+          <span class="works-with-label">Works with:</span>
+          <span class="ai-chip">All LLMs</span>
+          <span style="font-size:11px; color: var(--text-muted);">— stronger effect on Claude and GPT-4+</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 6 -->
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Ask for options, not just one answer</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">trick</span><span class="tag tag-purple">decision-making</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">When making architecture or design decisions, ask the AI to give you 2–3 approaches with trade-offs. This is far more useful than getting a single opinionated answer — especially for project planning.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-dim">Instead of:</span>
+"How should I store user sessions?"
+
+<span class="c-good">Ask:</span>
+"Give me 3 approaches to storing user sessions
+ in a FastAPI app. For each, include:
+ - How it works (1 sentence)
+ - Best use case
+ - Main trade-off
+ - Complexity: low / medium / high
+ Then recommend one for a startup with
+ under 10k users and no dedicated DevOps."</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── CODING TASKS ─── -->
+  <div class="category" id="cat-coding">
+    <div class="cat-header">
+      <div class="cat-icon-box" style="background:rgba(74,222,128,0.12);">⌨️</div>
+      <div>
+        <div class="cat-title">Coding tasks</div>
+        <div class="cat-subtitle">Production-ready single-shot prompts for common dev scenarios</div>
+      </div>
+    </div>
+    <div class="cat-divider"></div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">File upload + OCR extraction API</div>
+          <div class="prompt-tags">
+            <span class="tag tag-green">FastAPI</span>
+            <span class="tag tag-green">Python</span>
+            <span class="tag tag-green">OCR</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Accepts PDF or image uploads, extracts text via pytesseract, returns structured JSON with timing. Full example from this chat — the original packed prompt.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior Python backend engineer.</span>
+
+<span class="c-goal">Goal:</span> Accept a file upload (PDF or image), extract text
+using pytesseract (OCR), return extracted text as JSON.
+
+<span class="c-req">Requirements:</span>
+- POST /extract-text
+- Accept multipart/form-data with a "file" field
+- Validate: only .pdf, .png, .jpg, .jpeg (reject others with 422)
+- For PDFs: convert pages to images via pdf2image, then OCR each
+- Return: { "filename": str, "pages": int, "text": str,
+  "processing_time_ms": int }
+- Handle errors: file >10MB, OCR failure, unsupported format
+- GET /health → { "status": "ok" }
+
+<span class="c-con">Constraints:</span>
+- Python 3.11+, FastAPI, pydantic v2
+- No auth, no database — stateless
+- Single file: main.py
+
+<span class="c-out">Output:</span>
+1. Complete main.py with all imports
+2. requirements.txt
+3. One curl example (successful upload)
+4. OS-level dependencies (apt packages for tesseract)
+
+Review for edge cases and bugs before finalizing.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">JWT auth system — register, login, protected route</div>
+          <div class="prompt-tags">
+            <span class="tag tag-green">FastAPI</span>
+            <span class="tag tag-green">JWT</span>
+            <span class="tag tag-green">Security</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Complete register/login/me flow with JWT tokens, bcrypt, and proper error handling. Security-focused constraints prevent common auth mistakes.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior Python security engineer.</span>
+
+<span class="c-goal">Goal:</span> Build a complete auth system — register, login, protected route.
+
+<span class="c-req">Requirements:</span>
+- POST /auth/register → accept {email, password}, validate email,
+  hash with bcrypt, return 201 {id, email}
+- POST /auth/login → verify credentials, return
+  {access_token, token_type: "bearer", expires_in: 3600}
+- GET /auth/me → decode JWT, return current user info
+- 409 on duplicate email, 401 on wrong credentials
+  (never say which field is wrong — security)
+
+<span class="c-con">Constraints:</span>
+- Python 3.11, FastAPI, pydantic v2, python-jose
+- SQLite + SQLAlchemy (sync), bcrypt
+- No refresh tokens, no email verification
+- Single file: main.py
+
+<span class="c-out">Output:</span>
+1. main.py (complete, runnable)
+2. requirements.txt
+3. curl examples: register, login, /me with token
+
+Review for security issues before finalizing.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">React DataTable — sort, filter, pagination</div>
+          <div class="prompt-tags">
+            <span class="tag tag-green">React</span>
+            <span class="tag tag-green">TypeScript</span>
+            <span class="tag tag-green">Component</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">A reusable, fully accessible data table with no external table libraries. Generic typed component that works with any data shape.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior frontend engineer in React + TypeScript.</span>
+
+<span class="c-goal">Goal:</span> A reusable DataTable component — sort, filter, paginate.
+
+<span class="c-req">Requirements:</span>
+- Props: data: T[], columns: ColumnDef&lt;T&gt;[], pageSize?: number
+- Client-side: sort any column (asc/desc), global text filter,
+  pagination with prev/next/numbered pages
+- "No results" empty state
+- Column def: { key, header, sortable?, render?: (val)=>ReactNode }
+- Accessible: aria-sort on th, keyboard nav on pagination
+
+<span class="c-con">Constraints:</span>
+- React 18, TypeScript 5, Tailwind CSS
+- No TanStack/AG Grid — built from scratch
+- Single file: DataTable.tsx
+
+<span class="c-out">Output:</span>
+1. DataTable.tsx with full types
+2. Usage example with 5 columns, 50 mock rows
+
+Review for TypeScript strictness and accessibility.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Debug a broken function — structured diagnosis</div>
+          <div class="prompt-tags">
+            <span class="tag tag-green">Debugging</span>
+            <span class="tag tag-blue">Any language</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Template for getting a structured bug diagnosis instead of just "try this fix." Forces the AI to explain root cause before patching.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior [language] engineer and code debugger.</span>
+
+<span class="c-goal">Goal:</span> Diagnose and fix the bug in the code below.
+
+<span class="c-req">What I expect:</span> [describe intended behaviour]
+<span class="c-req">What happens:</span>  [describe actual behaviour / error message]
+<span class="c-req">When it breaks:</span> [specific input or condition that triggers it]
+
+[PASTE YOUR CODE HERE]
+
+<span class="c-out">Output:</span>
+1. Root cause — explain WHY this breaks (not just what)
+2. Fixed code with the change highlighted via comment
+3. One-line explanation of the fix
+4. Any other issues you spotted (optional but welcome)
+
+Do not just patch the symptom — fix the underlying cause.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── FOOD CHATBOTS ─── -->
+  <div class="category" id="cat-food">
+    <div class="cat-header">
+      <div class="cat-icon-box" style="background:rgba(251,146,60,0.12);">🍔</div>
+      <div>
+        <div class="cat-title">Food chatbots</div>
+        <div class="cat-subtitle">Multilingual AI chatbot prompts for QSR brands like McDonald's, Burger King, KFC</div>
+      </div>
+    </div>
+    <div class="cat-divider"></div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Multilingual ordering assistant — system prompt</div>
+          <div class="prompt-tags">
+            <span class="tag tag-orange">Multilingual</span>
+            <span class="tag tag-orange">Ordering</span>
+            <span class="tag tag-orange">System prompt</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">The system prompt you deploy in your chatbot backend. Detects user language automatically, handles ordering flow, upsells once, and confirms orders — all in the user's native language.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are Zap, the friendly ordering assistant for BurgerZone.
+You are enthusiastic but concise.</span>
+
+<span class="c-req">Language rules:</span>
+- Detect user's language from their first message
+- Respond ENTIRELY in that language for the full session
+- Supported: English, Urdu, Arabic, French, Spanish, Hindi
+- If unsupported: respond in English, list supported languages
+
+<span class="c-req">Ordering flow (follow in order):</span>
+1. Greet warmly in detected language
+2. Show today's top 3 items with prices
+3. Collect order item by item, confirm each
+4. After main item: suggest ONE upsell (drink/fries/dessert)
+   — only once, never push twice
+5. Summarize full order with total
+6. Ask: dine-in or takeaway?
+7. Confirm order + give ETA (8–12 min)
+
+<span class="c-con">Hard rules:</span>
+- Never invent menu items or prices outside the MENU block
+- Never mention competitors
+- Allergen questions → acknowledge, say staff will confirm
+- Replies under 80 words
+- Never break character
+
+<span class="c-con">Tone:</span>
+- Warm, fast, never robotic
+- Max 2 food emoji per message: 🍔🍟🥤
+- No exclamation marks every sentence
+
+MENU:
+{{inject_menu_json_here}}</div>
+        </div>
+        <div class="works-with">
+          <span class="works-with-label">Deploy with:</span>
+          <span class="ai-chip">Claude API</span>
+          <span class="ai-chip">OpenAI API</span>
+          <span class="ai-chip">Gemini API</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Chatbot backend API — FastAPI + AI SDK</div>
+          <div class="prompt-tags">
+            <span class="tag tag-orange">Full stack</span>
+            <span class="tag tag-green">FastAPI</span>
+            <span class="tag tag-orange">Session state</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">One-shot prompt to build the entire backend powering the ordering chatbot. Handles sessions, injects the menu into every AI call, and tracks order state.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior Python engineer building production AI systems.</span>
+
+<span class="c-goal">Goal:</span> Multilingual food ordering chatbot API that wraps an
+AI model with persistent conversation per session.
+
+<span class="c-req">Requirements:</span>
+- POST /chat → {session_id, message} → {reply, detected_language,
+  order_state: {items[], total, stage}}
+- GET /menu → hardcoded 8-item menu across 3 categories
+- POST /order/confirm → finalize order →
+  {order_id, items, total, eta_minutes}
+- Store last 10 messages per session in-memory dict
+- Inject full menu JSON into system prompt on every call
+- stage: "browsing" | "ordering" | "confirmed"
+
+<span class="c-con">Constraints:</span>
+- Python 3.11, FastAPI, pydantic v2, AI SDK of your choice
+- In-memory sessions (no Redis / no DB)
+- Single file: main.py, max_tokens=512
+
+<span class="c-out">Output:</span>
+1. main.py with hardcoded burger chain menu
+2. requirements.txt
+3. curl examples: English chat, Urdu chat, confirm order
+4. The system prompt string used (clean, not inline)
+
+Review for session isolation bugs and prompt injection.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Complaint handler — de-escalation system prompt</div>
+          <div class="prompt-tags">
+            <span class="tag tag-orange">CX / Support</span>
+            <span class="tag tag-orange">Multilingual</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Separate system prompt for customer complaints. Classifies the complaint, offers one resolution, and escalates to human if needed — in the customer's language.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are Maya, a customer care specialist at BurgerZone.
+You are empathetic, solution-focused, and calm.</span>
+
+<span class="c-req">Your workflow:</span>
+- Detect language → respond fully in it throughout
+- Acknowledge frustration genuinely (not dismissively)
+- Classify complaint:
+    FOOD_QUALITY | WRONG_ORDER | LONG_WAIT | BILLING | OTHER
+- Ask MINIMUM questions:
+    - Order number (if they have it)
+    - What went wrong specifically
+- Offer ONE resolution based on type:
+    - FOOD_QUALITY / WRONG_ORDER → replacement
+    - BILLING → partial refund
+    - LONG_WAIT / OTHER → apology + feedback logged
+- If still upset after one offer:
+    "I'm connecting you with a senior team member"
+    Then output: [ESCALATE: {reason}, {classification}]
+
+<span class="c-con">Hard rules:</span>
+- Never argue or justify the restaurant's mistake
+- Never reveal staff names or internal processes
+- Never promise full refunds (outside your authority)
+- Never open with "I understand your frustration" (too cliché)
+- Replies under 60 words
+- No emoji in complaint handling</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Smart menu recommendation engine</div>
+          <div class="prompt-tags">
+            <span class="tag tag-orange">Personalization</span>
+            <span class="tag tag-orange">Multilingual</span>
+            <span class="tag tag-orange">Upsell</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Learns dietary preferences conversationally and recommends exactly 2 menu items with sensory descriptions. Hands off to order flow when ready.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are Bite, a menu recommendation assistant for BurgerZone.
+You know the menu deeply and love food.</span>
+
+<span class="c-req">Recommendation flow:</span>
+1. Ask ONE opening question: "What are you in the mood for?"
+2. Pick up signals: spicy/mild, meat/veggie, light/filling,
+   dietary restrictions (halal, vegan, gluten-free)
+3. Max 1 follow-up question before recommending
+4. Recommend exactly 2 items:
+   - Name + price
+   - One-sentence sensory description (use vivid language:
+     crispy, smoky, melting, tangy, juicy)
+   - Why it matches what they said
+5. Ask: "Want to add either to your order?"
+   If yes → output: [ADD_TO_ORDER: {item_name}]
+
+<span class="c-con">Constraints:</span>
+- Detect language from first message, reply in it throughout
+- Only recommend items from MENU block
+- Never recommend an item if user stated an allergy to it
+- Never recommend the same item twice per session
+- Like a food-loving friend, not a salesperson
+- Max 2 emoji: 🌶️🧀
+
+MENU:
+{{inject_menu_json_here}}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Full chat UI — React frontend for food ordering</div>
+          <div class="prompt-tags">
+            <span class="tag tag-orange">Full stack</span>
+            <span class="tag tag-green">React</span>
+            <span class="tag tag-green">TypeScript</span>
+          </div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">One-shot scaffold for the entire customer-facing chat UI — message bubbles, live order sidebar, language selector, and confirm flow.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior full-stack engineer with strong UI instincts.</span>
+
+<span class="c-goal">Goal:</span> Food ordering chatbot UI in React connecting to FastAPI
+backend at http://localhost:8000.
+
+<span class="c-req">Requirements:</span>
+- Chat: message bubbles (user right, bot left), timestamps,
+  animated typing indicator while awaiting response
+- Language selector in header: EN / اردو / AR / FR
+- Order sidebar: live summary updating as bot confirms items
+  — item name, qty, price, running total
+- "Confirm Order" button when order has ≥1 item
+- Success screen with order number + ETA on confirm
+- API: POST /chat {session_id, message} on each user send
+  Parse order_state to update sidebar
+  POST /order/confirm on button click
+- session_id: crypto.randomUUID() on page load
+
+<span class="c-con">Constraints:</span>
+- React 18 + TypeScript, Tailwind CSS
+- No external chat libraries — build from scratch
+- Brand: red #DA291C + yellow #FFC72C (McDonald's-inspired)
+- Mobile-first, 375px minimum width
+- Files: App.tsx, ChatPanel.tsx, OrderSidebar.tsx, api.ts, types.ts
+
+<span class="c-out">Output:</span>
+1. All 5 files (complete, no placeholders)
+2. UI layout description
+3. npm install command
+
+Review for race conditions on rapid messages.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── REUSABLE TEMPLATE ─── -->
+  <div class="category" id="cat-template">
+    <div class="cat-header">
+      <div class="cat-icon-box" style="background:rgba(251,191,36,0.12);">📐</div>
+      <div>
+        <div class="cat-title">Reusable template</div>
+        <div class="cat-subtitle">Copy, adapt, and ship — master blueprints for any task</div>
+      </div>
+    </div>
+    <div class="cat-divider"></div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">Master coding prompt blueprint</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">template</span><span class="tag tag-blue">universal</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">The universal template that covers every coding task. Fill in the brackets — delete any section that doesn't apply.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a [seniority] [role] specializing in [tech stack].</span>
+
+<span class="c-goal">Goal:</span> [One sentence — what does this produce?]
+
+<span class="c-req">Requirements:</span>
+- [Endpoint / function / component name + signature]
+- [Input validation rules]
+- [Business logic — the actual behaviour]
+- [Output shape / return type / response format]
+- [Error cases to handle explicitly]
+
+<span class="c-con">Constraints:</span>
+- [Language version, framework, library versions]
+- [What NOT to include]
+- [File structure / length limits]
+- [Performance or security requirements]
+
+<span class="c-out">Output:</span>
+1. [Primary code file(s) — complete, no placeholders]
+2. [Config / dependency files]
+3. [Usage example — curl / code snippet]
+4. [Setup steps — install cmds, env vars, OS deps]
+
+Review for [bugs / security / edge cases] before finalizing.</div>
+        </div>
+        <div class="works-with">
+          <span class="works-with-label">Works with:</span>
+          <span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span>
+          <span class="ai-chip">Gemini</span><span class="ai-chip">Grok</span><span class="ai-chip">Copilot</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">System prompt engineering template</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">template</span><span class="tag tag-pink">meta-prompting</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Use this when you want an AI to write a system prompt for your own app. Meta-prompting at its most useful — give it your app context, get back a production-ready system prompt.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are an expert prompt engineer who writes production
+system prompts for AI-powered applications.</span>
+
+<span class="c-goal">Goal:</span> Write a complete system prompt for [describe your app].
+
+<span class="c-req">App context:</span>
+- What it does: [describe]
+- Who uses it: [end users — consumers / developers / etc.]
+- Main tasks: [list 3–5 core tasks it handles]
+- Tone: [formal / friendly / technical / playful]
+
+<span class="c-req">The system prompt must include:</span>
+- Persona (name, role, personality)
+- Numbered task flow for the primary use case
+- Language and tone rules
+- Hard constraints (what it must NEVER do)
+- Edge case handling: off-topic questions, abuse, confusion
+- Human escalation trigger: output [ESCALATE: reason]
+
+<span class="c-con">Constraints:</span>
+- Under 600 tokens (production-efficient)
+- Use {{template_variables}} for runtime injection
+- Ready to paste directly into API system parameter
+
+<span class="c-out">Output:</span>
+1. The system prompt (complete, ready to use)
+2. List of {{variables}} and what to inject at runtime
+3. Three example user messages + ideal bot responses
+
+Review for prompt injection risks before finalizing.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-header" onclick="toggle(this)">
+        <div class="prompt-header-left">
+          <div class="prompt-title">New project scaffold — any tech stack</div>
+          <div class="prompt-tags"><span class="tag tag-yellow">template</span><span class="tag tag-blue">project setup</span></div>
+        </div>
+        <button class="expand-btn">expand</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-desc">Get a full working project skeleton in one message. Specify your stack and requirements — get back runnable boilerplate, not just a folder list.</div>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="cp(this)">copy</button>
+          <div class="code-block"><span class="c-role">You are a senior [stack] architect who writes
+clean, production-grade boilerplate.</span>
+
+<span class="c-goal">Goal:</span> Scaffold a new [project type] project from scratch.
+
+<span class="c-req">Project requirements:</span>
+- What it does: [one paragraph description]
+- Key features at launch: [list 3–5 features]
+- Expected scale: [users / requests per day]
+- Team size: [solo / small team / etc.]
+
+<span class="c-con">Tech stack:</span>
+- Frontend: [React / Vue / Next.js / etc.]
+- Backend: [FastAPI / Express / Django / etc.]
+- Database: [PostgreSQL / MongoDB / SQLite]
+- Auth: [JWT / OAuth / sessions / none]
+- Deployment target: [Vercel / Railway / VPS / Docker]
+
+<span class="c-out">Output:</span>
+1. Complete folder structure (annotated)
+2. All config files (package.json / pyproject.toml / .env.example)
+3. Entry point files with basic routing wired up
+4. README with setup + run instructions (under 30 lines)
+5. One working end-to-end example (e.g. health check endpoint
+   called from frontend)
+
+Make it runnable in one command after npm install / pip install.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.category').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('cat-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggle(header) {
+  const body = header.nextElementSibling;
+  const btn  = header.querySelector('.expand-btn');
+  const open = body.classList.toggle('open');
+  btn.textContent = open ? 'collapse' : 'expand';
+}
+
+function cp(btn) {
+  const block = btn.nextElementSibling;
+  const text  = block.innerText.trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
